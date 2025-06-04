@@ -1,31 +1,99 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<title>Hello, World!</title>
+		<title>Index Generator</title>
+		<script src="https://cdn.tailwindcss.com"></script>
 	</head>
-	<body>
-		<h1 id="heading"></h1>
-		<p>This page comes from a static asset stored at `public/index.html` as configured in `wrangler.jsonc`.</p>
-		<button id="button" type="button">Fetch a random UUID</button>
-		<output id="random" for="button"></output>
-		<script>
-			fetch('/message')
-				.then((resp) => resp.text())
-				.then((text) => {
-					const h1 = document.getElementById('heading');
-					h1.textContent = text;
-				});
+	<body class="bg-gray-50 text-gray-800 min-h-screen flex items-center justify-center px-4 py-8">
+		<div class="w-full max-w-2xl bg-white p-6 rounded-2xl shadow-xl space-y-6">
+			<h1 class="text-2xl font-bold text-center">Index Generator</h1>
 
-			const button = document.getElementById("button");
-			button.addEventListener("click", () => {
-				fetch('/random')
-					.then((resp) => resp.text())
-					.then((text) => {
-						const random = document.getElementById('random');
-						random.textContent = text;
-					});
+			<!-- Index Type Dropdown -->
+			<div>
+				<label for="index-type" class="block font-medium mb-1">Select Index Type</label>
+				<select id="index-type" class="w-full px-4 py-2 border rounded-md">
+					<option value="" disabled selected>Select an index type</option>
+					<option value="legacy">Legacy Index</option>
+					<option value="latest">Latest Index</option>
+					<option value="downloader">Downloader API Index</option>
+				</select>
+			</div>
+
+			<!-- Auth URL Input + Button -->
+			<div>
+				<label for="auth-url" class="block font-medium mb-1">Auth URL</label>
+				<input type="text" id="auth-url" class="w-full px-4 py-2 border rounded-md mb-2" placeholder="Paste the Auth URL here..." />
+				<button id="get-auth-url" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md w-full">Get Auth URL</button>
+			</div>
+
+			<!-- Shared Drive ID -->
+			<div>
+				<label for="drive-id" class="block font-medium mb-1">Shared Drive ID</label>
+				<input type="text" id="drive-id" class="w-full px-4 py-2 border rounded-md" placeholder="Enter the shared drive ID..." />
+			</div>
+
+			<!-- Final Submit -->
+			<div>
+				<button id="submit" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md w-full">Generate Script</button>
+			</div>
+
+			<!-- Response Section -->
+			<div id="response-container" class="hidden">
+				<label class="block font-medium mb-2">Generated Script</label>
+				<pre id="response" class="bg-gray-100 p-4 rounded-md text-sm whitespace-pre-wrap overflow-x-auto max-h-96"></pre>
+				<button id="copy-response" class="mt-2 text-sm px-4 py-2 bg-gray-700 hover:bg-gray-800 text-white rounded-md">Copy to Clipboard</button>
+			</div>
+		</div>
+
+		<script>
+			const indexType = document.getElementById('index-type');
+			const authUrlInput = document.getElementById('auth-url');
+			const getAuthBtn = document.getElementById('get-auth-url');
+			const driveIdInput = document.getElementById('drive-id');
+			const submitBtn = document.getElementById('submit');
+			const responseContainer = document.getElementById('response-container');
+			const responseBox = document.getElementById('response');
+			const copyBtn = document.getElementById('copy-response');
+
+			getAuthBtn.addEventListener('click', () => {
+				window.open('https://accounts.google.com/o/oauth2/auth?response_type=code&client_id=202264815644.apps.googleusercontent.com&redirect_uri=http%3A%2F%2Flocalhost%3A59471&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fdrive%20openid%20email%20profile&state=mJq55mOvE1oVbrxy85endgODwtvWSK&access_type=offline&prompt=consent','_blank')
+ 			});
+
+			submitBtn.addEventListener('click', () => {
+				const payload = {
+					indexType: indexType.value,
+					authUrl: authUrlInput.value,
+					driveId: driveIdInput.value
+				};
+
+				if (!payload.indexType || !payload.authUrl || !payload.driveId) {
+					alert("Please fill all fields.");
+					return;
+				}
+
+				fetch('/user-data', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify(payload)
+				})
+				.then(res => res.text())
+				.then(script => {
+					responseBox.textContent = script;
+					responseContainer.classList.remove('hidden');
+				})
+				.catch(err => {
+					responseBox.textContent = 'Error generating script.';
+					responseContainer.classList.remove('hidden');
+				});
+			});
+
+			copyBtn.addEventListener('click', () => {
+				navigator.clipboard.writeText(responseBox.textContent).then(() => {
+					copyBtn.textContent = "Copied!";
+					setTimeout(() => copyBtn.textContent = "Copy to Clipboard", 1500);
+				});
 			});
 		</script>
 	</body>
