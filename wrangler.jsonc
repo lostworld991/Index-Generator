@@ -1,6 +1,6 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "final-boss2",
+	"name": "kndex-yenerator",
 	"main": "src/index.js",
 	"compatibility_date": "2025-06-03",
 	"compatibility_flags": [
